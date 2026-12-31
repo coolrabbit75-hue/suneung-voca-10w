@@ -1147,6 +1147,8 @@ const tickets=()=>WEEKS.reduce((a,k)=>a+(S.place[k]===1?9:partsOf(k))+(weekPasse
 // 전투는 game/ 폴더의 게임에서 한다. 들어갈 때 출전권 한 장으로 목숨 세 개를 받고, 다녀오면 남은 목숨과 영웅을 기록에 옮긴다
 const PASSKEY='eoksu.voca.fight',teacher=()=>window.Gate?.info()?.kind==='선생님',redone=()=>S.fight.r+S.fight.k.length,got=()=>FREETK+tickets()+Math.floor(redone()/2)-S.fight.u-S.fight.x;
 // 처음 시작하는 사람에게는 다섯 장(FREETK)을 그냥 준다. 들고 있는 출전권은 10장까지. 넘친 장수는 x에 적어 두고 세지 않는다
+// 목숨이 셋 그대로면(한 번도 안 죽었으면) 그 판의 출전권은 아직 쓰지 않은 것으로 센다. 처음 죽을 때 한 장이 준다
+const ticketsHeld=()=>Math.min(MAXTK,ticketsLeft()+(S.fight.l===LIVES&&!teacher()?1:0));
 function trimTickets(){const o=got()-MAXTK;if(o>0&&!teacher())S.fight.x+=o;return Math.max(0,o)}
 const ticketsLeft=()=>Math.max(0,Math.min(MAXTK,got()));
 // 이미 통과한 예선을 다시 통과했을 때: 두 개에 한 장. 가득 차 있으면 세지 않아서, 쓰고 와서 다시 풀면 된다
@@ -1167,7 +1169,7 @@ function pullFight(){
  S.fight={...f,h:f.h||S.fight.h};save();
 }
 // 전투로 넘어가기 전에 게임 파일을 미리 받아 둔다
-let warmed=0;function warmFight(){if(warmed)return;warmed=1;for(const f of ['start.bin?v=1231m','atlas2.json?v=1231i','field2.json?v=1231ib'])fetch('../middle-voca/game/'+f).then(r=>r.arrayBuffer()).catch(()=>{});fetch('game/index.html?v=1231m').then(r=>r.text()).catch(()=>{})}
+let warmed=0;function warmFight(){if(warmed)return;warmed=1;for(const f of ['start.bin?v=1231m','atlas2.json?v=1231i','field2.json?v=1231ib'])fetch('../middle-voca/game/'+f).then(r=>r.arrayBuffer()).catch(()=>{});fetch('game/index.html?v=0101b').then(r=>r.text()).catch(()=>{})}
 let asking=false;
 async function askFight(){
  if(run||asking)return;
@@ -1177,7 +1179,7 @@ async function askFight(){
  if(run)return;
  if(S.fight.l>0||teacher()){startFight();return}
  if(!ticketsLeft()){toast('예선을 통과하면 출전권이 생겨요. 이미 통과한 예선은 두 개를 다시 통과하면 한 장이에요.');return}
- ask('전투하러 갈까요?',[['출전권','1장 씀 (지금 '+ticketsLeft()+'장)'],['목숨',LIVES+'개'],['목숨이 남으면','언제든 이어서','good'],['다 쓰면','새 출전권이 필요해요','bad'],['레벨과 장비','그대로 남아요','good']],'싸우러 가기','startFight()');
+ ask('전투하러 갈까요?',[['출전권','처음 죽을 때 1장 씀 (지금 '+ticketsLeft()+'장)'],['목숨',LIVES+'개'],['안 죽고 나오면','그 자리에서 이어서','good'],['다 쓰면','새 출전권이 필요해요','bad'],['레벨과 장비','그대로 남아요','good']],'싸우러 가기','startFight()');
 }
 async function startFight(){
  const same=S.fight.l>0;
@@ -1185,11 +1187,11 @@ async function startFight(){
  if(!same)save();
  try{localStorage.setItem(PASSKEY,JSON.stringify({code:Gate.info().code,n:S.fight.u,l:S.fight.l,h:S.fight.h,hs:S.fight.hs}))}catch{toast('이 브라우저에 저장할 수 없어서 전투를 열 수 없어요.');return}
  if(!same){const b=document.querySelector('.arena button');if(b){b.disabled=true;b.textContent='전투로 가는 중…'}try{await Gate.flush()}catch{}}
- location.href='game/index.html?v=1231m';
+ location.href='game/index.html?v=0101b';
 }
 function fightBox(){
- const n=ticketsLeft(),l=S.fight.l,h=S.fight.h,hs=S.fight.hs,can=l>0||n>0||teacher();
- return `<div class="soonbox arena"><span><b>초원 전투${hs?` <i>${h?`바바리안 ${h.lv} · `:''}소서리스 ${hs.lv}</i>`:h?` <i>레벨 ${h.lv}</i>`:''}</b><small>${l>0?`싸우던 판이 있어요. 목숨 ${l}개가 남았어요.`:n>0?`${!teacher()&&!S.fight.u&&!tickets()?`처음이라 출전권 ${FREETK}장을 선물로 드렸어요. `:''}출전권 한 장으로 목숨 ${LIVES}개를 받아요.`:`예선 하나(단어 ${SIZE}개)를 통과하면 출전권이 한 장 생겨요.`}${teacher()?'':n>=MAXTK?`<br><b class="tkfull">출전권이 가득 찼어요. 먼저 쓰고 오면 또 받을 수 있어요.</b>`:`<br>통과한 예선도 두 개를 다시 통과하면 한 장 더${redone()%2?' (지금 1/2)':''}.`}</small></span><em><small>출전권</small>${teacher()?'<i class="tkmax" style="font-size:.62em;opacity:1">무제한</i>':`${n}<i class="tkmax">/${MAXTK}</i>`}</em><button class="primary" onclick="${can?'askFight()':"go('quiz')"}">${l>0?'이어서 싸우기':can?'싸우러 가기':'예선 보러 가기'}</button></div>`;
+ const l=S.fight.l,n=ticketsHeld(),h=S.fight.h,hs=S.fight.hs,can=l>0||n>0||teacher();
+ return `<div class="soonbox arena"><span><b>초원 전투${hs?` <i>${h?`바바리안 ${h.lv} · `:''}소서리스 ${hs.lv}</i>`:h?` <i>레벨 ${h.lv}</i>`:''}</b><small>${l===LIVES?`싸우던 자리에서 이어서 해요. 아직 안 죽어서 출전권은 그대로예요.`:l>0?`싸우던 판이 있어요. 목숨 ${l}개가 남았어요.`:n>0?`${!teacher()&&!S.fight.u&&!tickets()?`처음이라 출전권 ${FREETK}장을 선물로 드렸어요. `:''}출전권 한 장으로 목숨 ${LIVES}개를 받아요.`:`예선 하나(단어 ${SIZE}개)를 통과하면 출전권이 한 장 생겨요.`}${teacher()?'':n>=MAXTK?`<br><b class="tkfull">출전권이 가득 찼어요. 먼저 쓰고 오면 또 받을 수 있어요.</b>`:`<br>통과한 예선도 두 개를 다시 통과하면 한 장 더${redone()%2?' (지금 1/2)':''}.`}</small></span><em><small>출전권</small>${teacher()?'<i class="tkmax" style="font-size:.62em;opacity:1">무제한</i>':`${n}<i class="tkmax">/${MAXTK}</i>`}</em><button class="primary" onclick="${can?'askFight()':"go('quiz')"}">${l>0?'이어서 싸우기':can?'싸우러 가기':'예선 보러 가기'}</button></div>`;
 }
 const goalWeek=()=>S.week&&!weekPassed(S.week)?S.week:WEEKS.find(k=>!weekPassed(k));
 const tierTag=x=>`<b class="ttag"><small>현 티어</small>${x.name}</b>`;
