@@ -1166,10 +1166,12 @@ function pullFight(){
  if(heroRank(f.hs)<heroRank(S.fight.hs)&&(p.n!==S.fight.u||!f.hs))f.hs=S.fight.hs;
  S.fight={...f,h:f.h||S.fight.h};save();
 }
+// 전투로 넘어가기 전에 게임 파일을 미리 받아 둔다
+let warmed=0;function warmFight(){if(warmed)return;warmed=1;for(const f of ['start.bin?v=1231m','atlas2.json?v=1231i','field2.json?v=1231ib'])fetch('../middle-voca/game/'+f).then(r=>r.arrayBuffer()).catch(()=>{});fetch('game/index.html?v=1231m').then(r=>r.text()).catch(()=>{})}
 let asking=false;
 async function askFight(){
  if(run||asking)return;
- asking=true;const b=document.querySelector('.arena button'),t=b?.textContent;if(b){b.disabled=true;b.textContent='기록 확인 중…'}
+ warmFight();asking=true;const b=document.querySelector('.arena button'),t=b?.textContent;if(b){b.disabled=true;b.textContent='기록 확인 중…'}
  try{await Gate.fresh()}catch{}
  asking=false;const b2=document.querySelector('.arena button');if(b2){b2.disabled=false;if(b2===b)b2.textContent=t}
  if(run)return;
@@ -1178,11 +1180,12 @@ async function askFight(){
  ask('전투하러 갈까요?',[['출전권','1장 씀 (지금 '+ticketsLeft()+'장)'],['목숨',LIVES+'개'],['목숨이 남으면','언제든 이어서','good'],['다 쓰면','새 출전권이 필요해요','bad'],['레벨과 장비','그대로 남아요','good']],'싸우러 가기','startFight()');
 }
 async function startFight(){
+ const same=S.fight.l>0;
  if(S.fight.l<1){if(!teacher()){if(!ticketsLeft())return;S.fight.u++}S.fight.l=LIVES}
- save();
+ if(!same)save();
  try{localStorage.setItem(PASSKEY,JSON.stringify({code:Gate.info().code,n:S.fight.u,l:S.fight.l,h:S.fight.h,hs:S.fight.hs}))}catch{toast('이 브라우저에 저장할 수 없어서 전투를 열 수 없어요.');return}
- try{await Gate.flush()}catch{}
- location.href='game/index.html?v=1231j';
+ if(!same){const b=document.querySelector('.arena button');if(b){b.disabled=true;b.textContent='전투로 가는 중…'}try{await Gate.flush()}catch{}}
+ location.href='game/index.html?v=1231m';
 }
 function fightBox(){
  const n=ticketsLeft(),l=S.fight.l,h=S.fight.h,hs=S.fight.hs,can=l>0||n>0||teacher();
